@@ -7,7 +7,6 @@ import 'package:data_grid_view/src/data_grid_view_cell.dart';
 import 'package:data_grid_view/src/data_grid_view_column.dart';
 import 'package:data_grid_view/src/data_grid_view_controller.dart';
 import 'package:data_grid_view/src/data_grid_view_header_cells.dart';
-import 'package:data_grid_view/src/data_grid_view_html.dart';
 import 'package:data_grid_view/src/generate_pdf.dart';
 import 'package:data_grid_view/src/generate_rowheight_columnwidth.dart';
 import 'package:data_grid_view/src/generate_xls.dart';
@@ -16,7 +15,6 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
-import 'package:intl/intl.dart' as intl;
 import 'package:linked_scroll_controller/linked_scroll_controller.dart';
 import 'package:collection/collection.dart';
 import 'package:pdf/pdf.dart';
@@ -43,13 +41,13 @@ class DataGridView extends StatefulWidget {
     this.maxColumnWidth = 300,
     this.showExportExcelButton = false,
     this.showExportPDFButton = false,
-    this.columnHeaderColor = Colors.black26,
-    this.rowHeaderColor = Colors.black12,
+    this.columnHeaderColor,
+    this.rowHeaderColor,
     this.dataColumnHeadertexts,
     this.dataColumnWidths,
     this.hiddenDataColumns,
     this.controller,
-    this.textColor = Colors.black87,
+    this.textColor,
     this.headerAlignment = Alignment.center,
     this.cellAlignment = Alignment.center,
     this.headerFontSize = 16,
@@ -77,6 +75,7 @@ class DataGridView extends StatefulWidget {
     this.cellFormat,
     this.mobileRowBuilder,
     this.maxRowHeight = 100,
+    this.emptyMessage = "No data available",
   }) : super(key: key);
 
   final List<Map<String, dynamic>> data;
@@ -88,14 +87,15 @@ class DataGridView extends StatefulWidget {
   final double defaultRowHeight;
   final double defaultRowHeaderWidth;
   final double maxRowHeight;
+  final String emptyMessage;
   final List<DataGridViewColumn>? additonalColumnsLeft;
   final List<DataGridViewColumn>? additonalColumnsRight;
   final List<DataGridViewColumn>? autoGenerateColumnDetails;
   final double scrollBarThickness;
   final bool showExportExcelButton;
   final bool showExportPDFButton;
-  final Color columnHeaderColor;
-  final Color rowHeaderColor;
+  final Color? columnHeaderColor;
+  final Color? rowHeaderColor;
   final Map<String, String>? dataColumnHeadertexts;
   final Map<String, String>? footerData;
   final Map<String, Alignment>? dataColumnAlignments;
@@ -103,7 +103,7 @@ class DataGridView extends StatefulWidget {
   final Map<String, double>? dataColumnWidths;
   final List<String>? hiddenDataColumns;
   final DataGridViewController? controller;
-  final Color textColor;
+  final Color? textColor;
   final Color? headerTextColor;
   final Alignment headerAlignment;
   final Alignment cellAlignment;
@@ -242,6 +242,14 @@ class _DataGridViewState extends State<DataGridView> {
   Map<String, double> columnWidths = {};
   Map<int, double> rowHeights = {};
   double headerHeight = 0;
+
+  int? _selectedRowIndex;
+
+  // Resolved colors that fall back to the active theme when not explicitly provided.
+  Color get _effTextColor => widget.textColor ?? Theme.of(context).colorScheme.onSurface;
+  Color get _effHeaderColor => widget.columnHeaderColor ?? Theme.of(context).dividerColor;
+  Color get _effRowHeaderColor => widget.rowHeaderColor ?? _effHeaderColor;
+  Color get _effStripeColor => Theme.of(context).colorScheme.onSurface.withOpacity(0.045);
 
   @override
   void dispose() {
@@ -398,33 +406,34 @@ class _DataGridViewState extends State<DataGridView> {
       child: Column(
         key: ValueKey("MainData"),
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              widget.showExportPDFButton
-                  ? Padding(
-                      padding: const EdgeInsets.all(8.0),
-                      child: ElevatedButton(
-                        child: const Text("Generate PDF"),
-                        onPressed: () async {
-                          _generatePDF();
-                        },
-                      ),
-                    )
-                  : Container(),
-              widget.showExportExcelButton
-                  ? Padding(
-                      padding: const EdgeInsets.all(8.0),
-                      child: ElevatedButton(
-                        child: const Text("Generate Excel"),
-                        onPressed: () async {
-                          await _generateXls();
-                        },
-                      ),
-                    )
-                  : Container(),
-            ],
-          ),
+          if (widget.showExportPDFButton || widget.showExportExcelButton)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (widget.showExportPDFButton)
+                  Padding(
+                    padding: const EdgeInsets.all(8.0),
+                    child: ElevatedButton.icon(
+                      icon: const Icon(Icons.picture_as_pdf),
+                      label: const Text("Generate PDF"),
+                      onPressed: () async {
+                        _generatePDF();
+                      },
+                    ),
+                  ),
+                if (widget.showExportExcelButton)
+                  Padding(
+                    padding: const EdgeInsets.all(8.0),
+                    child: ElevatedButton.icon(
+                      icon: const Icon(Icons.table_chart),
+                      label: const Text("Generate Excel"),
+                      onPressed: () async {
+                        await _generateXls();
+                      },
+                    ),
+                  ),
+              ],
+            ),
           Expanded(
             child: LayoutBuilder(
               builder: (context, contrains) {
@@ -460,7 +469,7 @@ class _DataGridViewState extends State<DataGridView> {
                                         padding: EdgeInsets.only(top: 1),
                                         child: Container(
                                           decoration: BoxDecoration(
-                                            color: widget.columnHeaderColor,
+                                            color: _effHeaderColor,
                                             borderRadius: BorderRadius.only(
                                               topLeft: Radius.circular(5),
                                               // topRight: Radius.circular(5),
@@ -478,7 +487,7 @@ class _DataGridViewState extends State<DataGridView> {
                                             style: TextStyle(
                                               // fontWeight: FontWeight.bold,
                                               fontSize: widget.headerFontSize,
-                                              color: widget.headerTextColor ?? widget.textColor,
+                                              color: widget.headerTextColor ?? _effTextColor,
                                             ),
                                             extraCellheight: _extraCellPadding,
                                             alignment: widget.headerAlignment,
@@ -496,7 +505,7 @@ class _DataGridViewState extends State<DataGridView> {
                                     scrollDirection: Axis.horizontal,
                                     child: Container(
                                       decoration: BoxDecoration(
-                                        color: widget.columnHeaderColor,
+                                        color: _effHeaderColor,
                                         borderRadius: BorderRadius.only(
                                           topLeft: (widget.isRowheader) ? Radius.zero : Radius.circular(5),
                                           topRight: Radius.circular(5),
@@ -507,7 +516,8 @@ class _DataGridViewState extends State<DataGridView> {
                                       clipBehavior: Clip.antiAlias,
                                       child: Row(
                                         children: [
-                                          ...headerCells(widget, _extraCellPadding, sortData, columnWidths, setState,
+                                          ...headerCells(context, widget, _extraCellPadding, sortData, columnWidths,
+                                              setState,
                                               showSortingPopupMenu, (fieldname) {
                                             if (sortData.containsKey(fieldname)) {
                                               if (sortData[fieldname] == "ASC") {
@@ -559,14 +569,14 @@ class _DataGridViewState extends State<DataGridView> {
                                                   constraints: BoxConstraints(maxHeight: widget.maxRowHeight),
                                                   child: DataGridViewCell(
                                                     rowIndex: rowIndex,
-                                                    color: widget.rowHeaderColor,
+                                                    color: _effRowHeaderColor,
                                                     text: (rowIndex + 1).toString(),
                                                     cellHeight: rheight,
-                                                    cellWidth: widget.defaultColumnWidth,
+                                                    cellWidth: widget.defaultRowHeaderWidth,
                                                     isHeader: true,
                                                     extraCellheight: _extraCellPadding,
                                                     style: TextStyle(
-                                                        fontSize: widget.cellFontSize, color: widget.textColor),
+                                                        fontSize: widget.cellFontSize, color: _effTextColor),
                                                     alignment: Alignment.center,
                                                     padding: widget.cellPadding,
                                                   ),
@@ -650,12 +660,19 @@ class _DataGridViewState extends State<DataGridView> {
                                                       height: rheight,
                                                       child: TextButton(
                                                         onPressed: () {
+                                                          setState(() {
+                                                            _selectedRowIndex = rowIndex;
+                                                          });
                                                           if (widget.onRowClick != null)
                                                             widget.onRowClick!(rowIndex, filterdata[rowIndex]);
                                                         },
                                                         style: TextButton.styleFrom().copyWith(
                                                           backgroundColor:
                                                               MaterialStateProperty.resolveWith<Color?>((states) {
+                                                            if (_selectedRowIndex == rowIndex) {
+                                                              return Theme.of(context).colorScheme.primary
+                                                                  .withOpacity(0.12);
+                                                            }
                                                             if (states.contains(MaterialState.hovered)) {
                                                               return Colors.blue.withOpacity(0.1);
                                                             }
@@ -688,8 +705,7 @@ class _DataGridViewState extends State<DataGridView> {
                                                                       decoration: BoxDecoration(
                                                                         // color: Colors.red,
                                                                         color: rowIndex >= 0 && rowIndex % 2 == 1
-                                                                            ? const Color.fromARGB(255, 129, 129, 129)
-                                                                                .withOpacity(0.07)
+                                                                            ? _effStripeColor
                                                                             : null,
                                                                         border: const Border.symmetric(
                                                                           horizontal: BorderSide(
@@ -731,7 +747,7 @@ class _DataGridViewState extends State<DataGridView> {
                                                                       extraCellheight: _extraCellPadding,
                                                                       style: TextStyle(
                                                                           fontSize: widget.cellFontSize,
-                                                                          color: widget.textColor),
+                                                                          color: _effTextColor),
                                                                       alignment: e.alignment ??
                                                                           widget.dataColumnAlignments?[
                                                                               e.columnName ?? ""] ??
@@ -763,7 +779,7 @@ class _DataGridViewState extends State<DataGridView> {
                                                                 extraCellheight: _extraCellPadding,
                                                                 style: TextStyle(
                                                                     fontSize: widget.cellFontSize,
-                                                                    color: widget.textColor),
+                                                                    color: _effTextColor),
                                                                 alignment: widget.dataColumnAlignments?[cellName] ??
                                                                     widget.cellAlignment,
                                                                 padding: widget.cellPadding,
@@ -802,7 +818,7 @@ class _DataGridViewState extends State<DataGridView> {
                                                                 extraCellheight: _extraCellPadding,
                                                                 style: TextStyle(
                                                                     fontSize: widget.cellFontSize,
-                                                                    color: widget.textColor),
+                                                                    color: _effTextColor),
                                                                 alignment: e.alignment ??
                                                                     widget.dataColumnAlignments?[e.columnName ?? ""] ??
                                                                     widget.cellAlignment,
@@ -858,7 +874,7 @@ class _DataGridViewState extends State<DataGridView> {
                                                       var rowIndex =
                                                           (currentPageNumber * currentItemsPerPage) + rowIndex_;
                                                       return SizedBox(
-                                                        height: (rowHeights[rowIndex] ?? widget.defaultRowHeight),
+                                                        height: getRowHeight(rowIndex),
                                                         // height: (rowHeights[rowIndex] ?? widget.defaultRowHeight) +
                                                         //     (_extraCellPadding * 2),
                                                       );
@@ -903,14 +919,14 @@ class _DataGridViewState extends State<DataGridView> {
                                   widget.isRowheader
                                       ? DataGridViewCell(
                                           rowIndex: -1,
-                                          color: widget.columnHeaderColor,
+                                          color: _effHeaderColor,
                                           text: "",
                                           cellWidth: widget.defaultRowHeaderWidth,
                                           cellHeight: widget.defaultRowHeight,
                                           style: TextStyle(
                                             // fontWeight: FontWeight.bold,
                                             fontSize: widget.headerFontSize,
-                                            color: widget.headerTextColor ?? widget.textColor,
+                                            color: widget.headerTextColor ?? _effTextColor,
                                           ),
                                           extraCellheight: _extraCellPadding,
                                           alignment: widget.cellAlignment,
@@ -925,7 +941,7 @@ class _DataGridViewState extends State<DataGridView> {
                                       scrollDirection: Axis.horizontal,
                                       child: Container(
                                         decoration: BoxDecoration(
-                                            color: widget.columnHeaderColor, borderRadius: BorderRadius.circular(5)),
+                                            color: _effHeaderColor, borderRadius: BorderRadius.circular(5)),
                                         clipBehavior: Clip.antiAlias,
                                         child: Row(
                                           children: [
@@ -939,7 +955,7 @@ class _DataGridViewState extends State<DataGridView> {
                                                 style: TextStyle(
                                                   // fontWeight: FontWeight.bold,
                                                   fontSize: widget.headerFontSize,
-                                                  color: widget.headerTextColor ?? widget.textColor,
+                                                  color: widget.headerTextColor ?? _effTextColor,
                                                 ),
                                                 extraCellheight: _extraCellPadding,
                                                 alignment: widget.dataColumnAlignments?[e.columnName ?? ""] ??
@@ -961,7 +977,7 @@ class _DataGridViewState extends State<DataGridView> {
                                                       style: TextStyle(
                                                         // fontWeight: FontWeight.bold,
                                                         fontSize: widget.headerFontSize,
-                                                        color: widget.headerTextColor ?? widget.textColor,
+                                                        color: widget.headerTextColor ?? _effTextColor,
                                                       ),
                                                       extraCellheight: _extraCellPadding,
                                                       alignment: widget.dataColumnAlignments?[fieldname] ??
@@ -979,7 +995,7 @@ class _DataGridViewState extends State<DataGridView> {
                                                 style: TextStyle(
                                                   // fontWeight: FontWeight.bold,
                                                   fontSize: widget.headerFontSize,
-                                                  color: widget.textColor,
+                                                  color: _effTextColor,
                                                 ),
                                                 extraCellheight: _extraCellPadding,
                                                 alignment: widget.headerAlignment,
@@ -998,6 +1014,24 @@ class _DataGridViewState extends State<DataGridView> {
                               ),
                             ),
                         ],
+                      )
+                    else
+                      Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.inbox_outlined,
+                              size: 48,
+                              color: Theme.of(context).disabledColor,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              widget.emptyMessage,
+                              style: TextStyle(color: Theme.of(context).disabledColor),
+                            ),
+                          ],
+                        ),
                       ),
                     // Align(
                     //     alignment: Alignment.topLeft,

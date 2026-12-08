@@ -70,7 +70,7 @@ Map<int, dynamic> generateColumnWidthAndRowHeight(
         style = TextStyle(fontSize: widget.headerFontSize);
         for (String str in (widget.dataColumnHeadertexts?[fieldname] ?? fieldname).split(" ")) {
           textPainter = TextPainter()
-            ..text = TextSpan(text: "⬇️ $str", style: style)
+            ..text = TextSpan(text: str, style: style)
             ..textDirection = TextDirection.ltr
             ..layout(minWidth: 0, maxWidth: widget.maxColumnWidth);
           if (maxFieldWidth < textPainter.width + additonalWidth) {
@@ -78,7 +78,7 @@ Map<int, dynamic> generateColumnWidthAndRowHeight(
           }
         }
         textPainter = TextPainter()
-          ..text = TextSpan(text: "⬇️ ${widget.dataColumnHeadertexts?[fieldname] ?? fieldname}", style: style)
+          ..text = TextSpan(text: widget.dataColumnHeadertexts?[fieldname] ?? fieldname, style: style)
           ..textDirection = TextDirection.ltr
           ..layout(minWidth: 0, maxWidth: maxFieldWidth - (additonalWidth)); //widget.maxColumnWidth
 
@@ -138,7 +138,7 @@ Map<int, dynamic> generateColumnWidthAndRowHeight(
           }
           style = TextStyle(fontSize: widget.headerFontSize);
           textPainter = TextPainter()
-            ..text = TextSpan(text: "⬇️ ${widget.dataColumnHeadertexts?[fieldname] ?? fieldname}", style: style)
+            ..text = TextSpan(text: widget.dataColumnHeadertexts?[fieldname] ?? fieldname, style: style)
             ..textDirection = TextDirection.ltr
             ..layout(minWidth: 0, maxWidth: maxFieldWidth); //widget.maxColumnWidth
 

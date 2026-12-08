@@ -2,6 +2,7 @@ import 'package:data_grid_view/data_grid_view.dart';
 import 'package:flutter/material.dart';
 
 List<Widget> headerCells(
+  BuildContext context,
   DataGridView widget,
   double extraCellPadding,
   Map<String, String> sortData,
@@ -11,18 +12,17 @@ List<Widget> headerCells(
   Function(String fieldname) onCellPressed,
   double height,
 ) {
+  final Color headerColor = widget.headerTextColor ?? Theme.of(context).colorScheme.onSurface;
   return (widget.additonalColumnsLeft ?? [])
           .map(
             (e) => DataGridViewCell(
               rowIndex: -1,
-              // color: widget.columnHeaderColor,
               text: e.headerText,
               cellWidth: e.columnWidth ?? widget.defaultColumnWidth,
               cellHeight: height,
               style: TextStyle(
-                // fontWeight: FontWeight.bold,
                 fontSize: widget.headerFontSize,
-                color: widget.headerTextColor ?? widget.textColor,
+                color: headerColor,
               ),
               isHeader: true,
               extraCellheight: extraCellPadding,
@@ -35,18 +35,40 @@ List<Widget> headerCells(
           ? []
           : widget.data.first.keys.map(
               (fieldname) {
+                final String? sortDir = sortData[fieldname];
+                final String title = (widget.dataColumnHeadertexts ?? {})[fieldname] ?? fieldname;
                 return DataGridViewCell(
                   rowIndex: -1,
-                  // color: widget.columnHeaderColor,
-                  text: (sortData.containsKey(fieldname) ? (sortData[fieldname] == "ASC" ? "⬇️ " : "⬆️ ") : "") +
-                      ((widget.dataColumnHeadertexts ?? {})[fieldname] ?? fieldname),
+                  text: "",
+                  textChild: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (sortDir != null) ...[
+                        Icon(
+                          sortDir == "ASC" ? Icons.arrow_downward : Icons.arrow_upward,
+                          size: widget.headerFontSize,
+                          color: headerColor,
+                        ),
+                        const SizedBox(width: 4),
+                      ],
+                      Flexible(
+                        child: Text(
+                          title,
+                          style: TextStyle(
+                            fontSize: widget.headerFontSize,
+                            color: headerColor,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
                   cellWidth: (columnWidths[fieldname] ?? widget.defaultColumnWidth) + 25,
                   visible: !(widget.hiddenDataColumns ?? []).contains(fieldname),
                   cellHeight: height,
                   style: TextStyle(
-                    // fontWeight: FontWeight.bold,
                     fontSize: widget.headerFontSize,
-                    color: widget.headerTextColor ?? widget.textColor,
+                    color: headerColor,
                   ),
                   onCellPressed: () {
                     onCellPressed(fieldname);
@@ -70,7 +92,7 @@ List<Widget> headerCells(
                           child: Icon(
                             Icons.more_vert,
                             size: 15,
-                            color: widget.headerTextColor ?? widget.textColor,
+                            color: headerColor,
                           ),
                         ),
                       ),
@@ -83,14 +105,12 @@ List<Widget> headerCells(
           .map(
             (e) => DataGridViewCell(
               rowIndex: -1,
-              // color: widget.columnHeaderColor,
               text: e.headerText,
               cellWidth: e.columnWidth ?? widget.defaultColumnWidth,
               cellHeight: height,
               style: TextStyle(
-                // fontWeight: FontWeight.bold,
                 fontSize: widget.headerFontSize,
-                color: widget.textColor,
+                color: headerColor,
               ),
               onCellPressed: () {},
               extraCellheight: extraCellPadding,

@@ -1,30 +1,33 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:example/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets("demo page shows the grid and responds to row taps", (WidgetTester tester) async {
+    await tester.pumpWidget(const DemoApp());
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    // Grid renders with the demo data.
+    expect(find.text("Alice Johnson"), findsOneWidget);
+    expect(find.text("No employees found"), findsNothing);
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    // Tapping a row reports it back.
+    await tester.tap(find.text("Bob Smith"));
+    await tester.pumpAndSettle();
+    expect(find.textContaining("Bob Smith"), findsWidgets);
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    // Toggling the footer shows the totals row.
+    await tester.tap(find.text("Footer"));
+    await tester.pumpAndSettle();
+    expect(find.text("Total"), findsOneWidget);
+  });
+
+  testWidgets("empty state message is shown when there is no data", (WidgetTester tester) async {
+    await tester.pumpWidget(const DemoApp());
+
+    await tester.tap(find.text("Show empty state"));
+    await tester.pumpAndSettle();
+
+    expect(find.text("No employees found"), findsOneWidget);
+    expect(find.text("Alice Johnson"), findsNothing);
   });
 }

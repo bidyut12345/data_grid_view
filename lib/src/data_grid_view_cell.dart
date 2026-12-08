@@ -48,6 +48,7 @@ class DataGridViewCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     var text1 = text == "null" ? "" : text;
+    var theme = Theme.of(context);
     return Container(
       color: color,
       child: !visible
@@ -58,11 +59,11 @@ class DataGridViewCell extends StatelessWidget {
               decoration: BoxDecoration(
                 // color: Colors.red,
                 color: rowIndex >= 0 && rowIndex % 2 == 1
-                    ? const Color.fromARGB(255, 129, 129, 129).withOpacity(0.07)
+                    ? theme.colorScheme.onSurface.withOpacity(0.045)
                     : null,
-                border: const Border.symmetric(
+                border: Border.symmetric(
                   horizontal: BorderSide(
-                    color: Colors.grey,
+                    color: theme.dividerColor,
                     width: 0.1,
                   ),
                 ),
@@ -94,9 +95,9 @@ class DataGridViewCell extends StatelessWidget {
                                       : Text(
                                           text1,
                                           style: style ??
-                                              const TextStyle(
+                                              TextStyle(
                                                 fontSize: 14.0,
-                                                color: Color.fromARGB(255, 39, 39, 39),
+                                                color: theme.colorScheme.onSurface,
                                               ),
                                           textAlign: ([Alignment.bottomCenter, Alignment.topCenter, Alignment.center]
                                                   .contains(alignment))
@@ -117,7 +118,8 @@ class DataGridViewCell extends StatelessWidget {
                               padding: const EdgeInsets.all(2.0),
                               child: ElevatedButton(
                                 style: ButtonStyle(
-                                  backgroundColor: MaterialStateProperty.all(Colors.grey.withOpacity(0.5)),
+                                  backgroundColor:
+                                      MaterialStateProperty.all(theme.colorScheme.primaryContainer),
                                   padding: MaterialStateProperty.all(const EdgeInsets.all(2)),
                                   shape: MaterialStateProperty.all(
                                       RoundedRectangleBorder(borderRadius: BorderRadius.circular(3))),
@@ -135,7 +137,9 @@ class DataGridViewCell extends StatelessWidget {
                                           ? textChild
                                           : Text(
                                               text == "null" ? "" : text,
-                                              style: style ?? const TextStyle(fontSize: 16.0, color: Colors.black),
+                                              style: style ??
+                                                  TextStyle(
+                                                      fontSize: 16.0, color: theme.colorScheme.onPrimaryContainer),
                                               textAlign: ([
                                                 Alignment.bottomCenter,
                                                 Alignment.topCenter,
